@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PharmaTrack Pro</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Firebase Compat Libraries -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <!-- Google Fonts: Inter -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* Custom Scrollbar */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+      }
+
+      /* Transitions */
+      .fade-in {
+        animation: fadeIn 0.3s ease-in-out;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      tbody tr {
+        transition: all 0.2s ease;
+      }
+      .nav-btn {
+        transition: all 0.2s ease;
+        border-left: 3px solid transparent;
+      }
+      .nav-btn:hover {
+        background-color: rgba(255, 255, 255, 0.05);
+      }
+      .nav-btn.active {
+        background-color: rgba(16, 185, 129, 0.1);
+        color: #10b981;
+        border-left-color: #10b981;
+      }
+      .nav-btn.active i {
+        color: #10b981;
+      }
+
+      /* Glassmorphism for Modal */
+      .modal-backdrop {
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(4px);
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-800 h-screen overflow-hidden flex">
+    <!-- Mobile Menu Overlay -->
+    <div
+      id="mobile-menu-overlay"
+      onclick="toggleSidebar()"
+      class="fixed inset-0 z-20 bg-black/50 hidden md:hidden glass transition-opacity"
+    ></div>
+
+    <!-- 1. SIDEBAR -->
+    <aside
+      id="sidebar"
+      class="fixed inset-y-0 left-0 z-30 w-64 bg-slate-900 text-slate-300 flex flex-col h-full shadow-xl transform -translate-x-full transition-transform duration-300 md:translate-x-0 md:static"
+    >
+      <!-- Brand -->
+      <div
+        class="h-16 flex items-center justify-between px-6 border-b border-slate-800 bg-slate-950"
+      >
+        <div class="flex items-center">
+          <div
+            class="bg-emerald-600 p-1.5 rounded-lg mr-3 shadow-lg shadow-emerald-900/50"
+          >
+            <i data-lucide="activity" class="text-white w-5 h-5"></i>
+          </div>
+          <span class="font-bold text-lg text-white tracking-wide"
+            >PharmaTrack</span
+          >
+        </div>
+        <!-- Close Button (Mobile Only) -->
+        <button
+          onclick="toggleSidebar()"
+          class="md:hidden text-slate-400 hover:text-white"
+        >
+          <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="flex-1 px-3 py-6 space-y-1">
+        <button
+          onclick="switchView('dashboard')"
+          id="nav-dashboard"
+          class="nav-btn active w-full flex items-center space-x-3 px-3 py-2.5 rounded-r-lg font-medium text-sm"
+        >
+          <i data-lucide="layout-dashboard" class="w-5 h-5 text-slate-400"></i>
+          <span>Dashboard</span>
+        </button>
+        <button
+          onclick="switchView('inventory')"
+          id="nav-inventory"
+          class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-r-lg font-medium text-sm"
+        >
+          <i data-lucide="package" class="w-5 h-5 text-slate-400"></i>
+          <span>Inventory List</span>
+        </button>
+        <button
+          onclick="switchView('stock')"
+          id="nav-stock"
+          class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-r-lg font-medium text-sm"
+        >
+          <i data-lucide="clipboard-list" class="w-5 h-5 text-slate-400"></i>
+          <span>Stock Control</span>
+        </button>
+        <button
+          onclick="switchView('history')"
+          id="nav-history"
+          class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-r-lg font-medium text-sm"
+        >
+          <i data-lucide="history" class="w-5 h-5 text-slate-400"></i>
+          <span>Audit Logs</span>
+        </button>
+      </nav>
+
+      <!-- User Profile -->
+      <div class="p-4 bg-slate-950 border-t border-slate-800">
+        <div class="flex items-center gap-3 mb-3">
+          <div
+            id="user-avatar"
+            class="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 flex items-center justify-center text-white font-bold text-sm shadow-md"
+          >
+            U
+          </div>
+          <div class="flex-1 min-w-0">
+            <p
+              class="text-sm font-semibold text-white truncate"
+              id="user-name-display"
+            >
+              User
+            </p>
+            <p class="text-xs text-slate-500 truncate" id="user-role-display">
+              Role
+            </p>
+          </div>
+        </div>
+        <button
+          onclick="logout()"
+          class="w-full flex items-center justify-center gap-2 py-2 text-xs font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded transition-colors border border-transparent hover:border-red-500/20"
+        >
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sign Out
+        </button>
+      </div>
+    </aside>
+
+    <!-- 2. MAIN CONTENT -->
+    <main
+      class="flex-1 flex flex-col h-full relative overflow-hidden bg-slate-50"
+    >
+      <!-- Header -->
+      <header
+        class="h-16 bg-white border-b border-slate-200 flex justify-between items-center px-4 md:px-8 z-10"
+      >
+        <div class="flex items-center gap-3">
+          <!-- Hamburger Menu (Mobile) -->
+          <button
+            onclick="toggleSidebar()"
+            class="md:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100"
+          >
+            <i data-lucide="menu" class="w-6 h-6"></i>
+          </button>
+          <h2 id="page-title" class="text-xl font-bold text-slate-800">
+            Dashboard
+          </h2>
+        </div>
+        <div class="flex items-center gap-4 md:gap-6">
+          <!-- Notifications -->
+          <div
+            class="relative cursor-pointer group"
+            onclick="switchView('stock')"
+          >
+            <div class="p-2 rounded-full hover:bg-slate-100 transition-colors">
+              <i
+                data-lucide="bell"
+                class="w-5 h-5 text-slate-500 group-hover:text-slate-700"
+              ></i>
+            </div>
+            <span
+              id="notif-badge"
+              class="hidden absolute top-1 right-1 bg-red-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-sm border border-white"
+              >0</span
+            >
+          </div>
+
+          <div class="h-8 w-px bg-slate-200 hidden sm:block"></div>
+
+          <div
+            class="flex items-center gap-2 text-sm text-slate-600 hidden sm:flex bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100"
+          >
+            <span
+              class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"
+            ></span>
+            <span class="font-medium text-emerald-800">System Online</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content Views -->
+      <div
+        class="flex-1 overflow-y-auto p-4 md:p-8 scroll-smooth"
+        id="main-scroll"
+      >
+        <!-- DASHBOARD VIEW -->
+        <div
+          id="view-dashboard"
+          class="view-section fade-in max-w-7xl mx-auto space-y-8"
+        >
+          <!-- Stats Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div
+              class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 relative overflow-hidden group hover:border-blue-200 transition-all"
+            >
+              <div class="absolute right-0 top-0 h-full w-1 bg-blue-500"></div>
+              <div class="flex justify-between items-start mb-4">
+                <div>
+                  <p class="text-sm font-medium text-slate-500">
+                    Total Inventory
+                  </p>
+                  <h3
+                    class="text-3xl font-bold text-slate-800 mt-1"
+                    id="stat-total"
+                  >
+                    0
+                  </h3>
+                </div>
+                <div class="p-3 rounded-xl bg-blue-50 text-blue-600">
+                  <i data-lucide="boxes" class="w-6 h-6"></i>
+                </div>
+              </div>
+              <div class="text-xs text-slate-400">
+                Total items tracked in system
+              </div>
+            </div>
+
+            <div
+              class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 relative overflow-hidden group hover:border-red-200 transition-all"
+            >
+              <div class="absolute right-0 top-0 h-full w-1 bg-red-500"></div>
+              <div class="flex justify-between items-start mb-4">
+                <div>
+                  <p class="text-sm font-medium text-slate-500">Stock Alerts</p>
+                  <h3
+                    class="text-3xl font-bold text-slate-800 mt-1"
+                    id="stat-low"
+                  >
+                    0
+                  </h3>
+                </div>
+                <div class="p-3 rounded-xl bg-red-50 text-red-600">
+                  <i data-lucide="alert-octagon" class="w-6 h-6"></i>
+                </div>
+              </div>
+              <div
+                class="text-xs text-red-600 font-medium flex items-center gap-1"
+              >
+                <i data-lucide="arrow-down-right" class="w-3 h-3"></i> Attention
+                required
+              </div>
+            </div>
+
+            <div
+              class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 relative overflow-hidden group hover:border-emerald-200 transition-all"
+            >
+              <div
+                class="absolute right-0 top-0 h-full w-1 bg-emerald-500"
+              ></div>
+              <div class="flex justify-between items-start mb-4">
+                <div>
+                  <p class="text-sm font-medium text-slate-500">
+                    Total Valuation
+                  </p>
+                  <h3
+                    class="text-3xl font-bold text-slate-800 mt-1"
+                    id="stat-value"
+                  >
+                    ₦0.00
+                  </h3>
+                </div>
+                <div class="p-3 rounded-xl bg-emerald-50 text-emerald-600">
+                  <i data-lucide="banknote" class="w-6 h-6"></i>
+                </div>
+              </div>
+              <div
+                class="text-xs text-emerald-600 font-medium flex items-center gap-1"
+              >
+                <i data-lucide="trending-up" class="w-3 h-3"></i> Estimated
+                value
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts & Critical Table -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
+            <!-- Chart -->
+            <div
+              class="lg:col-span-1 bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col"
+            >
+              <div class="flex items-center justify-between mb-6">
+                <h3 class="font-bold text-slate-800">
+                  Top 5 Stock Distribution
+                </h3>
+                <i data-lucide="bar-chart-2" class="text-slate-400 w-5 h-5"></i>
+              </div>
+              <div
+                class="flex-1 min-h-[200px] flex items-end justify-between gap-2 border-b border-slate-100 pb-2"
+                id="chart-container"
+              >
+                <!-- JS Injected Bars -->
+                <div
+                  class="w-full h-full flex items-center justify-center text-slate-400 text-sm"
+                >
+                  No Data
+                </div>
+              </div>
+              <div
+                class="flex justify-center gap-6 mt-4 text-xs font-medium text-slate-500"
+              >
+                <div class="flex items-center gap-2">
+                  <div class="w-3 h-3 bg-blue-500 rounded-full"></div>
+                  Warehouse
+                </div>
+                <div class="flex items-center gap-2">
+                  <div class="w-3 h-3 bg-amber-400 rounded-full"></div>
+                  Store
+                </div>
+              </div>
+            </div>
+
+            <!-- Critical Stock Table -->
+            <div
+              class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-100 flex flex-col overflow-hidden"
+            >
+              <div
+                class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50"
+              >
+                <div>
+                  <h3 class="font-bold text-slate-800">Low Stock Warnings</h3>
+                  <p class="text-xs text-slate-500">
+                    Items below minimum threshold
+                  </p>
+                </div>
+                <button
+                  onclick="switchView('stock')"
+                  class="text-xs text-emerald-600 hover:text-emerald-700 font-medium"
+                >
+                  Restock Now &rarr;
+                </button>
+              </div>
+              <div class="flex-1 overflow-auto">
+                <table class="w-full text-sm text-left">
+                  <thead
+                    class="bg-slate-50 text-slate-500 text-xs uppercase font-semibold"
+                  >
+                    <tr>
+                      <th class="px-6 py-3">Product Name</th>
+                      <th class="px-6 py-3 text-center">Current</th>
+                      <th class="px-6 py-3 text-center">Min Level</th>
+                      <th class="px-6 py-3 text-center">Status</th>
+                      <th class="px-6 py-3 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dash-table" class="divide-y divide-slate-100">
+                    <!-- JS Injected -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- INVENTORY VIEW (View Only + Admin Delete) -->
+        <div
+          id="view-inventory"
+          class="view-section hidden fade-in max-w-7xl mx-auto space-y-6"
+        >
+          <!-- Controls -->
+          <div
+            class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"
+          >
+            <div class="relative flex-1 max-w-lg">
+              <i
+                data-lucide="search"
+                class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5"
+              ></i>
+              <input
+                id="inv-search"
+                oninput="renderInventory()"
+                placeholder="Search products by name or SKU..."
+                class="w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
+              />
+            </div>
+            <div class="flex gap-3">
+              <button
+                onclick="document.getElementById('file-upload').click()"
+                class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-4 py-2.5 rounded-xl flex items-center gap-2 text-sm font-medium transition-colors"
+              >
+                <i data-lucide="upload" class="w-4 h-4"></i> Import CSV
+              </button>
+              <input
+                type="file"
+                id="file-upload"
+                accept=".csv"
+                class="hidden"
+                onchange="handleFileUpload(event)"
+              />
+              <button
+                onclick="openModal('add-modal')"
+                class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl flex items-center gap-2 text-sm font-medium shadow-sm shadow-emerald-200 transition-all hover:shadow-md"
+              >
+                <i data-lucide="plus" class="w-4 h-4"></i> New Product
+              </button>
+            </div>
+          </div>
+
+          <!-- Table -->
+          <div
+            class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden"
+          >
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead
+                  class="bg-slate-50 text-slate-500 text-xs uppercase font-semibold border-b border-slate-200"
+                >
+                  <tr>
+                    <th class="px-6 py-4">Product Details</th>
+                    <th class="px-6 py-4">Category</th>
+                    <th class="px-6 py-4 text-center bg-blue-50/30">
+                      Warehouse
+                    </th>
+                    <th class="px-6 py-4 text-center bg-amber-50/30">Store</th>
+                    <th class="px-6 py-4 text-center">Status</th>
+                    <th class="px-6 py-4 text-right">Price</th>
+                    <th class="px-6 py-4 text-center">Manage</th>
+                  </tr>
+                </thead>
+                <tbody id="inv-table" class="divide-y divide-slate-100">
+                  <!-- JS Injected -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- STOCK CONTROL VIEW (New Separate View) -->
+        <div
+          id="view-stock"
+          class="view-section hidden fade-in max-w-7xl mx-auto space-y-6"
+        >
+          <div
+            class="flex flex-col md:flex-row md:items-center justify-between gap-4"
+          >
+            <div>
+              <h2 class="text-2xl font-bold text-slate-800">Stock Control</h2>
+              <p class="text-slate-500">
+                Manage transfers, supplier shipments, and sales.
+              </p>
+            </div>
+            <div class="relative w-full md:w-96">
+              <i
+                data-lucide="search"
+                class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5"
+              ></i>
+              <input
+                id="stock-search"
+                oninput="renderStockView()"
+                placeholder="Find item to manage..."
+                class="w-full pl-11 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
+              />
+            </div>
+          </div>
+
+          <div
+            class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden"
+          >
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead
+                  class="bg-slate-50 text-slate-500 text-xs uppercase font-semibold border-b border-slate-200"
+                >
+                  <tr>
+                    <th class="px-6 py-4">Product</th>
+                    <th class="px-6 py-4 text-center">Warehouse Stock</th>
+                    <th class="px-6 py-4 text-center">Store Stock</th>
+                    <th class="px-6 py-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="stock-table" class="divide-y divide-slate-100">
+                  <!-- JS Injected -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- HISTORY VIEW -->
+        <div
+          id="view-history"
+          class="view-section hidden fade-in max-w-7xl mx-auto space-y-6"
+        >
+          <div
+            class="flex flex-col md:flex-row justify-between items-end gap-4"
+          >
+            <div>
+              <h2 class="text-xl font-bold text-slate-800">System Logs</h2>
+              <p class="text-slate-500 text-sm">
+                Audit trail of all inventory movements
+              </p>
+            </div>
+
+            <div class="flex gap-2 w-full md:w-auto">
+              <!-- History Filter Controls -->
+              <div class="relative flex-1 md:w-64">
+                <i
+                  data-lucide="search"
+                  class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"
+                ></i>
+                <input
+                  id="history-search"
+                  oninput="renderHistory()"
+                  placeholder="Search logs..."
+                  class="w-full pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <select
+                id="history-filter"
+                onchange="renderHistory()"
+                class="bg-white border border-slate-300 text-slate-700 px-3 py-2 rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="ALL">All Actions</option>
+                <option value="INBOUND">Inbound</option>
+                <option value="OUTBOUND">Outbound</option>
+                <option value="TRANSFER">Transfer</option>
+                <option value="CREATE">Created</option>
+                <option value="DELETE">Deleted</option>
+                <option value="UPDATE">Updates</option>
+              </select>
+              <button
+                onclick="exportHistory()"
+                class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-1 transition-colors shadow-sm"
+              >
+                <i data-lucide="download" class="w-4 h-4"></i> Export
+              </button>
+            </div>
+          </div>
+
+          <div
+            class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden"
+          >
+            <table class="w-full text-sm text-left">
+              <thead
+                class="bg-slate-50 text-slate-500 text-xs uppercase font-semibold border-b border-slate-200"
+              >
+                <tr>
+                  <th class="px-6 py-4">Timestamp</th>
+                  <th class="px-6 py-4">Action Type</th>
+                  <th class="px-6 py-4">Product / Details</th>
+                  <th class="px-6 py-4 text-right">Quantity</th>
+                  <th class="px-6 py-4">User</th>
+                </tr>
+              </thead>
+              <tbody id="hist-table" class="divide-y divide-slate-100">
+                <!-- JS Injected -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 3. MODALS -->
+
+    <!-- Edit Product Modal -->
+    <div
+      id="edit-modal"
+      class="modal hidden fixed inset-0 z-40 flex items-center justify-center p-4"
+    >
+      <div
+        class="modal-backdrop absolute inset-0"
+        onclick="closeModal('edit-modal')"
+      ></div>
+      <div
+        class="bg-white rounded-2xl shadow-2xl w-full max-w-md z-10 overflow-hidden transform transition-all scale-100"
+      >
+        <div
+          class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50"
+        >
+          <h3 class="font-bold text-lg text-slate-800">Edit Product Details</h3>
+          <button
+            onclick="closeModal('edit-modal')"
+            class="p-1 hover:bg-slate-200 rounded-full transition-colors"
+          >
+            <i data-lucide="x" class="w-5 h-5 text-slate-500"></i>
+          </button>
+        </div>
+        <form onsubmit="handleUpdateItem(event)" class="p-6 space-y-4">
+          <input type="hidden" id="edit-item-id" />
+          <div>
+            <label class="block text-xs font-bold text-slate-500 uppercase mb-1"
+              >Product Name</label
+            >
+            <input
+              id="edit-name"
+              disabled
+              class="w-full bg-slate-100 border border-slate-200 rounded-lg p-2.5 text-slate-500 cursor-not-allowed"
+            />
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label
+                class="block text-xs font-bold text-slate-500 uppercase mb-1"
+                >Price (₦)</label
+              >
+              <input
+                name="price"
+                id="edit-price"
+                type="number"
+                step="0.01"
+                required
+                class="w-full border border-slate-200 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none"
+              />
+            </div>
+            <div>
+              <label
+                class="block text-xs font-bold text-slate-500 uppercase mb-1"
+                >Reorder Level</label
+              >
+              <input
+                name="minLevel"
+                id="edit-minLevel"
+                type="number"
+                required
+                class="w-full border border-slate-200 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none"
+              />
+            </div>
+          </div>
+          <div class="flex justify-end gap-3 mt-6">
+            <button
+              type="button"
+              onclick="closeModal('edit-modal')"
+              class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg text-sm font-medium"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium shadow-sm"
+            >
+              Save Changes
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Setup Screen (If config missing) -->
+    <div
+      id="setup-screen"
+      class="fixed inset-0 z-50 bg-slate-900 flex items-center justify-center p-4 hidden"
+    >
+      <div class="bg-white p-8 rounded-2xl max-w-lg w-full text-center">
+        <div
+          class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4"
+        >
+          <i data-lucide="settings" class="w-8 h-8 text-red-600"></i>
+        </div>
+        <h2 class="text-2xl font-bold text-slate-800 mb-2">
+          Configuration Required
+        </h2>
+        <p class="text-slate-600 mb-6">
+          Please edit the <code>pharmacy_app.html</code> file and paste your
+          Firebase Configuration object at line 242.
+        </p>
+        <div
+          class="bg-slate-100 p-4 rounded text-left text-xs font-mono text-slate-600 overflow-x-auto"
+        >
+          const firebaseConfig = { ... };
+        </div>
+      </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div
+      id="login-screen"
+      class="fixed inset-0 z-50 bg-slate-900 flex items-center justify-center p-4 hidden"
+    >
+      <div
+        class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 relative overflow-hidden"
+      >
+        <div
+          class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-emerald-400 to-emerald-600"
+        ></div>
+        <div class="flex flex-col items-center mb-8">
+          <div class="bg-emerald-100 p-3 rounded-2xl mb-4">
+            <i data-lucide="activity" class="w-8 h-8 text-emerald-600"></i>
+          </div>
+          <h1 class="text-2xl font-bold text-slate-900">PharmaTrack Pro</h1>
+          <p class="text-slate-500 text-sm">Secure Inventory Management</p>
+        </div>
+
+        <form onsubmit="handleLogin(event)" class="space-y-5">
+          <div>
+            <label class="block text-xs font-bold text-slate-500 uppercase mb-1"
+              >Username</label
+            >
+            <div class="relative">
+              <i
+                data-lucide="user"
+                class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"
+              ></i>
+              <input
+                id="login-username"
+                class="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
+                placeholder="Enter username"
+                required
+              />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-500 uppercase mb-1"
+              >Password</label
+            >
+            <div class="relative">
+              <i
+                data-lucide="lock"
+                class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"
+              ></i>
+              <input
+                id="login-password"
+                type="password"
+                class="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
+                placeholder="••••••••"
+                required
+              />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-500 uppercase mb-1"
+              >Role</label
+            >
+            <div class="relative">
+              <i
+                data-lucide="shield"
+                class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"
+              ></i>
+              <select
+                id="login-role"
+                class="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+              >
+                <option value="Admin">Administrator</option>
+                <option value="Pharmacist">Pharmacist</option>
+                <option value="Staff">Inventory Staff</option>
+              </select>
+            </div>
+          </div>
+          <button
+            type="submit"
+            id="login-btn"
+            class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl transition-all shadow-lg shadow-emerald-200 hover:shadow-xl mt-2 flex justify-center items-center gap-2"
+          >
+            <span>Access System</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
+        <p class="text-center text-xs text-slate-400 mt-6">
+          &copy; 2024 PharmaTrack Systems
+        </p>
+      </div>
+    </div>
+
+    <!-- Add Product Modal -->
+    <div
+      id="add-modal"
+      class="modal hidden fixed inset-0 z-40 flex items-center justify-center p-4"
+    >
+      <div
+        class="modal-backdrop absolute inset-0"
+        onclick="closeModal('add-modal')"
+      ></div>
+      <div
+        class="bg-white rounded-2xl shadow-2xl w-full max-w-lg z-10 overflow-hidden transform transition-all scale-100"
+      >
+        <div
+          class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50"
+        >
+          <h3 class="font-bold text-lg text-slate-800">
+            Add New Inventory Item
+          </h3>
+          <button
+            onclick="closeModal('add-modal')"
+            class="p-1 hover:bg-slate-200 rounded-full transition-colors"
+          >
+            <i data-lucide="x" class="w-5 h-5 text-slate-500"></i>
+          </button>
+        </div>
+        <form onsubmit="handleAddItem(event)" class="p-6 space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div class="col-span-2">
+              <label
+                class="block text-xs font-bold text-slate-500 uppercase mb-1"
+                >Product Name</label
+              >
+              <input
+                name="name"
+                required
+                class="w-full border border-slate-200 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none"
+                placeholder="e.g. Paracetamol 500mg"
+              />
+            </div>
+            <div>
+              <label
+                class="block text-xs font-bold text-slate-500 uppercase mb-1"
+                >SKU / Code</label
+              >
+              <input
+                name="sku"
+                required
+                class="w-full border border-slate-200 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none"
+                placeholder="PHA-001"
+              />
+            </div>
+            <div>
+              <label
+                class="block text-xs font-bold text-slate-500 uppercase mb-1"
+                >Category</label
+              >
+              <select
+                name="category"
+                class="w-full border border-slate-200 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+              >
+                <option>Antibiotics</option>
+                <option>Pain Relief</option>
+                <option>Supplements</option>
+                <option>First Aid</option>
+                <option>Cardiovascular</option>
+              </select>
+            </div>
+            <div>
+              <label
+                class="block text-xs font-bold text-slate-500 uppercase mb-1"
+                >Unit Price (₦)</label
+              >
+              <input
+                name="price"
+                type="number"
+                step="0.01"
+                required
+                class="w-full border border-slate-200 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none"
+                placeholder="0.00"
+              />
+            </div>
+            <div>
+              <label
+                class="block text-xs font-bold text-slate-500 uppercase mb-1"
+                >Min Level</label
+              >
+              <input
+                name="minLevel"
+                type="number"
+                required
+                class="w-full border border-slate-200 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none"
+                value="10"
+              />
+            </div>
+            <div class="p-3 bg-blue-50 rounded-lg border border-blue-100">
+              <label
+                class="block text-xs font-bold text-blue-600 uppercase mb-1"
+                >Warehouse Qty</label
+              >
+              <input
+                name="warehouseQty"
+                type="number"
+                class="w-full bg-white border border-blue-200 rounded p-2 focus:ring-2 focus:ring-blue-500 outline-none"
+                placeholder="0"
+              />
+            </div>
+            <div class="p-3 bg-amber-50 rounded-lg border border-amber-100">
+              <label
+                class="block text-xs font-bold text-amber-600 uppercase mb-1"
+                >Store Qty</label
+              >
+              <input
+                name="storeQty"
+                type="number"
+                class="w-full bg-white border border-amber-200 rounded p-2 focus:ring-2 focus:ring-amber-500 outline-none"
+                placeholder="0"
+              />
+            </div>
+          </div>
+          <div class="flex justify-end gap-3 mt-6">
+            <button
+              type="button"
+              onclick="closeModal('add-modal')"
+              class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg text-sm font-medium"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-6 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-medium shadow-sm"
+            >
+              Save Product
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Stock Operation Modal -->
+    <div
+      id="stock-modal"
+      class="modal hidden fixed inset-0 z-40 flex items-center justify-center p-4"
+    >
+      <div
+        class="modal-backdrop absolute inset-0"
+        onclick="closeModal('stock-modal')"
+      ></div>
+      <div
+        class="bg-white rounded-2xl shadow-2xl w-full max-w-md z-10 overflow-hidden"
+      >
+        <div class="p-6 border-b border-slate-100">
+          <h3 class="font-bold text-lg text-slate-800">Manage Inventory</h3>
+          <p id="stock-modal-title" class="text-sm text-slate-500">
+            Select an action below
+          </p>
+        </div>
+
+        <div class="flex border-b border-slate-100">
+          <button
+            onclick="setStockMode('transfer')"
+            id="tab-transfer"
+            class="flex-1 py-3 text-sm font-medium text-emerald-600 border-b-2 border-emerald-600 bg-emerald-50/30"
+          >
+            Transfer
+          </button>
+          <button
+            onclick="setStockMode('inbound')"
+            id="tab-inbound"
+            class="flex-1 py-3 text-sm font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-50"
+          >
+            Inbound
+          </button>
+          <button
+            onclick="setStockMode('outbound')"
+            id="tab-outbound"
+            class="flex-1 py-3 text-sm font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-50"
+          >
+            Outbound
+          </button>
+        </div>
+
+        <form onsubmit="handleStock(event)" class="p-6 space-y-4">
+          <input type="hidden" id="stock-item-id" />
+          <div id="stock-inputs"></div>
+          <!-- Dynamic -->
+
+          <div>
+            <label class="block text-xs font-bold text-slate-500 uppercase mb-1"
+              >Quantity</label
+            >
+            <input
+              name="amount"
+              type="number"
+              required
+              min="1"
+              class="w-full border border-slate-200 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none font-mono text-lg"
+              placeholder="0"
+            />
+          </div>
+
+          <div class="flex justify-end gap-3 mt-4">
+            <button
+              type="button"
+              onclick="closeModal('stock-modal')"
+              class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg text-sm font-medium"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-6 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-sm font-medium shadow-sm"
+            >
+              Confirm Update
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 4. JAVASCRIPT LOGIC -->
+    <script>
+      // --- CONFIGURATION ---
+      const firebaseConfig = {
+        apiKey: "AIzaSyCl4LOOyAhOkzWs0c31g9YCof52kXnsOjk",
+        authDomain: "pharmatrack-49b47.firebaseapp.com",
+        projectId: "pharmatrack-49b47",
+        storageBucket: "pharmatrack-49b47.firebasestorage.app",
+        messagingSenderId: "1006790863036",
+        appId: "1:1006790863036:web:76583db6ecb38ba1a408b9",
+        measurementId: "G-ERHQG5P3LW",
+      };
+
+      // --- APP STATE ---
+      let db, auth;
+      let currentUser = null;
+      let userProfile = null;
+      let inventoryItems = [];
+      let historyLogs = [];
+      let selectedItemForStock = null;
+      let currentStockMode = "transfer";
+
+      // --- INITIALIZATION ---
+      window.onload = function () {
+        try {
+          firebase.initializeApp(firebaseConfig);
+          db = firebase.firestore();
+          auth = firebase.auth();
+          lucide.createIcons();
+
+          auth.onAuthStateChanged((user) => {
+            if (user) {
+              currentUser = user;
+              const saved = sessionStorage.getItem("pharmaUser");
+              if (saved) {
+                userProfile = JSON.parse(saved);
+                showApp();
+                setupListeners();
+              } else {
+                document
+                  .getElementById("login-screen")
+                  .classList.remove("hidden");
+              }
+            } else {
+              document
+                .getElementById("login-screen")
+                .classList.remove("hidden");
+            }
+          });
+        } catch (error) {
+          console.error(error);
+          alert("App Error: " + error.message);
+        }
+      };
+
+      // --- DATA LISTENERS ---
+      function setupListeners() {
+        db.collection("pharmacy_data")
+          .doc("main")
+          .collection("inventory")
+          .onSnapshot((snapshot) => {
+            inventoryItems = snapshot.docs.map((doc) => ({
+              id: doc.id,
+              ...doc.data(),
+            }));
+            renderDashboard();
+            renderInventory();
+            renderStockView();
+            updateBadge();
+          });
+
+        db.collection("pharmacy_data")
+          .doc("main")
+          .collection("history")
+          .orderBy("timestamp", "desc")
+          .limit(200)
+          .onSnapshot((snapshot) => {
+            historyLogs = snapshot.docs.map((doc) => ({
+              id: doc.id,
+              ...doc.data(),
+            }));
+            renderHistory();
+          });
+      }
+
+      // --- LOGIC: AUTH ---
+      async function handleLogin(e) {
+        e.preventDefault();
+        const btn = document.getElementById("login-btn");
+        const nameInput = document.getElementById("login-username").value;
+        const pass = document.getElementById("login-password").value;
+        const role = document.getElementById("login-role").value;
+
+        if (!nameInput || !pass) return;
+
+        // Normalize username
+        const name = nameInput.trim().toLowerCase();
+
+        const originalBtnText = btn.innerHTML;
+        btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Verifying...`;
+        lucide.createIcons();
+        btn.disabled = true;
+
+        try {
+          const usersRef = db.collection("pharmacy_users");
+          const snapshot = await usersRef.where("username", "==", name).get();
+
+          if (!snapshot.empty) {
+            const userData = snapshot.docs[0].data();
+            if (userData.password === pass) {
+              completeLogin(userData.username, userData.role);
+            } else {
+              alert("Incorrect password!");
+              btn.innerHTML = originalBtnText;
+              btn.disabled = false;
+            }
+          } else {
+            await usersRef.add({
+              username: name,
+              password: pass,
+              role: role,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            });
+            completeLogin(name, role);
+          }
+        } catch (err) {
+          alert("Login Error: " + err.message);
+          btn.innerHTML = originalBtnText;
+          btn.disabled = false;
+        }
+      }
+
+      function completeLogin(name, role) {
+        userProfile = { name, role };
+        sessionStorage.setItem("pharmaUser", JSON.stringify(userProfile));
+        auth.signInAnonymously().catch((err) => alert(err.message));
+      }
+
+      function showApp() {
+        document.getElementById("login-screen").classList.add("hidden");
+        document.getElementById("user-name-display").innerText =
+          userProfile.name;
+        document.getElementById("user-role-display").innerText =
+          userProfile.role;
+        document.getElementById("user-avatar").innerText = userProfile.name
+          .charAt(0)
+          .toUpperCase();
+        switchView("dashboard");
+      }
+
+      function logout() {
+        sessionStorage.removeItem("pharmaUser");
+        auth.signOut();
+        window.location.reload();
+      }
+
+      // --- HELPER: MOBILE MENU ---
+      function toggleSidebar() {
+        const sidebar = document.getElementById("sidebar");
+        const overlay = document.getElementById("mobile-menu-overlay");
+
+        if (sidebar.classList.contains("-translate-x-full")) {
+          // Open
+          sidebar.classList.remove("-translate-x-full");
+          overlay.classList.remove("hidden");
+        } else {
+          // Close
+          sidebar.classList.add("-translate-x-full");
+          overlay.classList.add("hidden");
+        }
+      }
+
+      // --- LOGIC: RENDERING ---
+      function renderDashboard() {
+        const total = inventoryItems.length;
+        const lowStockItems = inventoryItems.filter(
+          (i) => i.stock.warehouse + i.stock.store <= i.minLevel
+        );
+        const value = inventoryItems.reduce(
+          (acc, i) => acc + (i.stock.warehouse + i.stock.store) * i.price,
+          0
+        );
+
+        // Animate Numbers (Simple)
+        document.getElementById("stat-total").innerText = total;
+        document.getElementById("stat-low").innerText = lowStockItems.length;
+        document.getElementById("stat-value").innerText =
+          "₦" +
+          value.toLocaleString("en-NG", {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0,
+          });
+
+        // Critical Stock Table
+        const tbody = document.getElementById("dash-table");
+        if (lowStockItems.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="5" class="p-8 text-center text-slate-400 flex flex-col items-center justify-center"><i data-lucide="check-circle" class="w-8 h-8 text-emerald-400 mb-2"></i><span>All stock levels are healthy</span></td></tr>';
+        } else {
+          tbody.innerHTML = lowStockItems
+            .slice(0, 5)
+            .map((item) => {
+              const current = item.stock.warehouse + item.stock.store;
+              return `
+                    <tr class="hover:bg-slate-50 border-b border-slate-50 last:border-0">
+                        <td class="px-6 py-3 font-medium text-slate-800">${item.name}</td>
+                        <td class="px-6 py-3 text-center text-slate-600 font-mono">${current}</td>
+                        <td class="px-6 py-3 text-center text-slate-400 text-xs">${item.minLevel}</td>
+                        <td class="px-6 py-3 text-center"><span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Low</span></td>
+                        <td class="px-6 py-3 text-right">
+                            <button onclick="openStock('${item.id}')" class="text-xs bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 px-3 py-1.5 rounded-lg shadow-sm transition-all">Restock</button>
+                        </td>
+                    </tr>
+                `;
+            })
+            .join("");
+        }
+        lucide.createIcons();
+
+        // Render Chart (Top 5 Items)
+        renderChart(inventoryItems);
+      }
+
+      function renderChart(items) {
+        const topItems = [...items]
+          .sort(
+            (a, b) =>
+              b.stock.warehouse +
+              b.stock.store -
+              (a.stock.warehouse + a.stock.store)
+          )
+          .slice(0, 5);
+
+        const maxVal = Math.max(
+          ...topItems.map((i) => i.stock.warehouse + i.stock.store),
+          10
+        );
+
+        const chartHTML = topItems
+          .map((item) => {
+            const whHeight = (item.stock.warehouse / maxVal) * 100;
+            const stHeight = (item.stock.store / maxVal) * 100;
+            return `
+                <div class="flex-1 flex flex-col items-center group h-full justify-end gap-2">
+                    <div class="w-full max-w-[40px] h-full flex flex-col justify-end rounded-t-lg overflow-hidden bg-slate-50 relative">
+                        <div style="height: ${stHeight}%" class="bg-amber-400 w-full relative group-hover:bg-amber-300 transition-colors" title="Store: ${
+              item.stock.store
+            }"></div>
+                        <div style="height: ${whHeight}%" class="bg-blue-500 w-full relative group-hover:bg-blue-400 transition-colors" title="Warehouse: ${
+              item.stock.warehouse
+            }"></div>
+                    </div>
+                    <span class="text-[10px] text-slate-400 truncate max-w-[60px] font-medium">${
+                      item.name.split(" ")[0]
+                    }</span>
+                </div>`;
+          })
+          .join("");
+
+        document.getElementById("chart-container").innerHTML = topItems.length
+          ? chartHTML
+          : '<div class="w-full h-full flex items-center justify-center text-slate-400 text-sm">No data available</div>';
+      }
+
+      function renderInventory() {
+        const term = document.getElementById("inv-search").value.toLowerCase();
+        const filtered = inventoryItems.filter(
+          (i) =>
+            i.name.toLowerCase().includes(term) ||
+            i.sku.toLowerCase().includes(term)
+        );
+
+        document.getElementById("inv-table").innerHTML = filtered
+          .map((item) => {
+            const total = item.stock.warehouse + item.stock.store;
+            let statusHtml =
+              '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>In Stock</span>';
+
+            if (total === 0)
+              statusHtml =
+                '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Out</span>';
+            else if (total <= item.minLevel)
+              statusHtml =
+                '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Low</span>';
+
+            // Admin-only Delete Button
+            const deleteBtn =
+              userProfile && userProfile.role === "Admin"
+                ? `<button onclick="deleteItem('${item.id}')" class="p-2 hover:bg-red-50 rounded text-red-500 transition-colors" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`
+                : ``;
+
+            return `
+                <tr class="hover:bg-slate-50 group border-b border-slate-50 last:border-0 transition-colors">
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-400 font-bold text-xs">${item.name.charAt(
+                              0
+                            )}</div>
+                            <div>
+                                <div class="font-medium text-slate-900">${
+                                  item.name
+                                }</div>
+                                <div class="text-xs text-slate-500">SKU: ${
+                                  item.sku
+                                }</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4"><span class="px-2 py-1 bg-slate-100 text-slate-600 rounded text-xs font-medium">${
+                      item.category
+                    }</span></td>
+                    <td class="px-6 py-4 text-center font-mono text-slate-600 bg-blue-50/20">${
+                      item.stock.warehouse
+                    }</td>
+                    <td class="px-6 py-4 text-center font-mono text-slate-600 bg-amber-50/20">${
+                      item.stock.store
+                    }</td>
+                    <td class="px-6 py-4 text-center">${statusHtml}</td>
+                    <td class="px-6 py-4 text-right font-medium text-slate-700">₦${item.price.toLocaleString()}</td>
+                    <td class="px-6 py-4 text-center">
+                        <div class="flex justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onclick="openEdit('${
+                              item.id
+                            }')" class="p-2 hover:bg-slate-100 rounded text-blue-600 transition-colors" title="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                            ${deleteBtn}
+                        </div>
+                    </td>
+                </tr>
+            `;
+          })
+          .join("");
+        lucide.createIcons();
+      }
+
+      function renderStockView() {
+        const term = document
+          .getElementById("stock-search")
+          .value.toLowerCase();
+        const filtered = inventoryItems.filter(
+          (i) =>
+            i.name.toLowerCase().includes(term) ||
+            i.sku.toLowerCase().includes(term)
+        );
+
+        const tbody = document.getElementById("stock-table");
+        if (filtered.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="4" class="p-8 text-center text-slate-400">No items found.</td></tr>';
+        } else {
+          tbody.innerHTML = filtered
+            .map(
+              (item) => `
+                    <tr class="hover:bg-slate-50 border-b border-slate-50 last:border-0 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="font-medium text-slate-900">${item.name}</div>
+                            <div class="text-xs text-slate-500">SKU: ${item.sku}</div>
+                        </td>
+                        <td class="px-6 py-4 text-center font-mono text-blue-600 bg-blue-50/20">${item.stock.warehouse}</td>
+                        <td class="px-6 py-4 text-center font-mono text-amber-600 bg-amber-50/20">${item.stock.store}</td>
+                        <td class="px-6 py-4 text-right">
+                            <button onclick="openStock('${item.id}')" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-xs font-medium shadow-sm transition-all flex items-center gap-2 ml-auto">
+                                <i data-lucide="settings-2" class="w-3 h-3"></i> Manage Stock
+                            </button>
+                        </td>
+                    </tr>
+                `
+            )
+            .join("");
+        }
+        lucide.createIcons();
+      }
+
+      function renderHistory() {
+        const searchTerm = document
+          .getElementById("history-search")
+          .value.toLowerCase();
+        const filterType = document.getElementById("history-filter").value;
+
+        const filteredLogs = historyLogs.filter((log) => {
+          const matchesSearch =
+            log.itemName.toLowerCase().includes(searchTerm) ||
+            log.user.toLowerCase().includes(searchTerm) ||
+            log.details.toLowerCase().includes(searchTerm);
+          const matchesType = filterType === "ALL" || log.action === filterType;
+          return matchesSearch && matchesType;
+        });
+
+        document.getElementById("hist-table").innerHTML = filteredLogs
+          .map((log) => {
+            let badge = "";
+            if (log.action === "INBOUND")
+              badge =
+                '<span class="px-2 py-1 rounded-md text-[10px] font-bold bg-green-100 text-green-700 border border-green-200 uppercase tracking-wide">Inbound</span>';
+            else if (log.action === "OUTBOUND")
+              badge =
+                '<span class="px-2 py-1 rounded-md text-[10px] font-bold bg-red-100 text-red-700 border border-red-200 uppercase tracking-wide">Outbound</span>';
+            else if (log.action === "TRANSFER")
+              badge =
+                '<span class="px-2 py-1 rounded-md text-[10px] font-bold bg-blue-100 text-blue-700 border border-blue-200 uppercase tracking-wide">Transfer</span>';
+            else
+              badge = `<span class="px-2 py-1 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 uppercase tracking-wide">${log.action}</span>`;
+
+            const date = log.timestamp
+              ? new Date(log.timestamp.seconds * 1000)
+              : new Date();
+
+            return `
+                <tr class="hover:bg-slate-50 border-b border-slate-50 last:border-0">
+                    <td class="px-6 py-4">
+                        <div class="text-sm font-medium text-slate-700">${date.toLocaleDateString()}</div>
+                        <div class="text-xs text-slate-400">${date.toLocaleTimeString(
+                          [],
+                          { hour: "2-digit", minute: "2-digit" }
+                        )}</div>
+                    </td>
+                    <td class="px-6 py-4">${badge}</td>
+                    <td class="px-6 py-4">
+                        <div class="font-medium text-slate-800 text-sm">${
+                          log.itemName
+                        }</div>
+                        <div class="text-xs text-slate-500">${log.details}</div>
+                    </td>
+                    <td class="px-6 py-4 text-right font-mono text-sm text-slate-600">${
+                      log.quantity || "-"
+                    }</td>
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-2">
+                            <div class="w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-600">${log.user
+                              .charAt(0)
+                              .toUpperCase()}</div>
+                            <span class="text-xs font-medium text-slate-600">${
+                              log.user
+                            }</span>
+                        </div>
+                    </td>
+                </tr>
+            `;
+          })
+          .join("");
+      }
+
+      // --- ACTIONS ---
+      function switchView(name) {
+        // Close mobile sidebar first
+        const sidebar = document.getElementById("sidebar");
+        const overlay = document.getElementById("mobile-menu-overlay");
+        sidebar.classList.add("-translate-x-full");
+        overlay.classList.add("hidden");
+
+        document
+          .querySelectorAll(".view-section")
+          .forEach((e) => e.classList.add("hidden"));
+        const view = document.getElementById("view-" + name);
+        if (view) view.classList.remove("hidden");
+
+        document
+          .querySelectorAll(".nav-btn")
+          .forEach((e) => e.classList.remove("active"));
+        const navBtn = document.getElementById("nav-" + name);
+        if (navBtn) navBtn.classList.add("active");
+
+        const titleMap = {
+          dashboard: "Dashboard",
+          inventory: "Inventory List",
+          stock: "Stock Control",
+          history: "Audit Logs",
+        };
+        document.getElementById("page-title").innerText =
+          titleMap[name] || "PharmaTrack";
+
+        if (name === "inventory") renderInventory();
+        if (name === "stock") renderStockView();
+        if (name === "history") renderHistory();
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.remove("hidden");
+      }
+      function closeModal(id) {
+        document.getElementById(id).classList.add("hidden");
+      }
+
+      async function handleAddItem(e) {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const item = {
+          name: fd.get("name"),
+          sku: fd.get("sku"),
+          category: fd.get("category"),
+          price: parseFloat(fd.get("price")),
+          minLevel: parseInt(fd.get("minLevel")),
+          stock: {
+            warehouse: parseInt(fd.get("warehouseQty")) || 0,
+            store: parseInt(fd.get("storeQty")) || 0,
+          },
+        };
+
+        try {
+          await db
+            .collection("pharmacy_data")
+            .doc("main")
+            .collection("inventory")
+            .add(item);
+          logAction("CREATE", item.name, "Initial Stock Setup");
+          closeModal("add-modal");
+          e.target.reset();
+          switchView("inventory");
+        } catch (err) {
+          alert(err.message);
+        }
+      }
+
+      function openEdit(id) {
+        const item = inventoryItems.find((i) => i.id === id);
+        if (!item) return;
+
+        document.getElementById("edit-item-id").value = id;
+        document.getElementById("edit-name").value = item.name;
+        document.getElementById("edit-price").value = item.price;
+        document.getElementById("edit-minLevel").value = item.minLevel;
+
+        openModal("edit-modal");
+      }
+
+      async function handleUpdateItem(e) {
+        e.preventDefault();
+        const id = document.getElementById("edit-item-id").value;
+        const price = parseFloat(document.getElementById("edit-price").value);
+        const minLevel = parseInt(
+          document.getElementById("edit-minLevel").value
+        );
+
+        if (!id) return;
+
+        try {
+          await db
+            .collection("pharmacy_data")
+            .doc("main")
+            .collection("inventory")
+            .doc(id)
+            .update({
+              price: price,
+              minLevel: minLevel,
+            });
+          const item = inventoryItems.find((i) => i.id === id);
+          logAction(
+            "UPDATE",
+            item.name,
+            `Price: ${price}, Min Level: ${minLevel}`
+          );
+          closeModal("edit-modal");
+        } catch (err) {
+          alert(err.message);
+        }
+      }
+
+      function openStock(id) {
+        selectedItemForStock = inventoryItems.find((i) => i.id === id);
+        document.getElementById("stock-item-id").value = id;
+        document.getElementById(
+          "stock-modal-title"
+        ).innerText = `Managing: ${selectedItemForStock.name}`;
+        setStockMode("transfer");
+        openModal("stock-modal");
+      }
+
+      function setStockMode(mode) {
+        currentStockMode = mode;
+        ["transfer", "inbound", "outbound"].forEach((m) => {
+          const btn = document.getElementById(`tab-${m}`);
+          btn.className =
+            m === mode
+              ? `flex-1 py-3 text-sm font-medium border-b-2 bg-${
+                  m === "transfer"
+                    ? "emerald"
+                    : m === "inbound"
+                    ? "blue"
+                    : "red"
+                }-50/50 border-${
+                  m === "transfer"
+                    ? "emerald"
+                    : m === "inbound"
+                    ? "blue"
+                    : "red"
+                }-600 text-${
+                  m === "transfer"
+                    ? "emerald"
+                    : m === "inbound"
+                    ? "blue"
+                    : "red"
+                }-700`
+              : "flex-1 py-3 text-sm font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-50 border-b-2 border-transparent";
+        });
+
+        const htmlMap = {
+          transfer: `<label class="block text-xs font-bold text-slate-500 uppercase mb-1">Source</label><select name="from" class="w-full border border-slate-200 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-emerald-500"><option value="warehouse">Main Warehouse</option><option value="store">Retail Store</option></select>`,
+          inbound: `<label class="block text-xs font-bold text-slate-500 uppercase mb-1">Target Location</label><select name="location" class="w-full border border-slate-200 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-blue-500 mb-3"><option value="warehouse">Main Warehouse</option><option value="store">Retail Store</option></select><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Source</label><select name="reason" class="w-full border border-slate-200 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-blue-500"><option value="Supplier">Supplier Shipment</option><option value="Return">Customer Return</option></select>`,
+          outbound: `<label class="block text-xs font-bold text-slate-500 uppercase mb-1">Source Location</label><select name="location" class="w-full border border-slate-200 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-red-500 mb-3"><option value="store">Retail Store</option><option value="warehouse">Main Warehouse</option></select><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Reason</label><select name="reason" class="w-full border border-slate-200 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-red-500"><option value="Sale">Sale / Dispensed</option><option value="Expired">Expired</option><option value="Damaged">Damaged</option></select>`,
+        };
+        document.getElementById("stock-inputs").innerHTML = htmlMap[mode];
+      }
+
+      async function handleStock(e) {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const amount = parseInt(fd.get("amount"));
+        if (!amount || amount <= 0) return alert("Invalid Quantity");
+
+        let stock = { ...selectedItemForStock.stock };
+        let action = "",
+          detail = "";
+
+        if (currentStockMode === "transfer") {
+          const from = fd.get("from");
+          const to = from === "warehouse" ? "store" : "warehouse";
+          if (stock[from] < amount)
+            return alert("Insufficient Stock in " + from);
+          stock[from] -= amount;
+          stock[to] += amount;
+          action = "TRANSFER";
+          detail = `Moved from ${from} to ${to}`;
+        } else if (currentStockMode === "inbound") {
+          const loc = fd.get("location");
+          stock[loc] += amount;
+          action = "INBOUND";
+          detail = `${fd.get("reason")} to ${loc}`;
+        } else {
+          const loc = fd.get("location");
+          if (stock[loc] < amount) return alert("Insufficient Stock in " + loc);
+          stock[loc] -= amount;
+          action = "OUTBOUND";
+          detail = `${fd.get("reason")} from ${loc}`;
+        }
+
+        try {
+          await db
+            .collection("pharmacy_data")
+            .doc("main")
+            .collection("inventory")
+            .doc(selectedItemForStock.id)
+            .update({ stock });
+          logAction(action, selectedItemForStock.name, detail, amount);
+          closeModal("stock-modal");
+          e.target.reset();
+          if (
+            document
+              .getElementById("view-stock")
+              .classList.contains("hidden") === false
+          ) {
+            renderStockView();
+          }
+        } catch (err) {
+          alert(err.message);
+        }
+      }
+
+      function deleteItem(id) {
+        if (userProfile.role !== "Admin") {
+          return alert(
+            "Permission Denied: Only Administrators can delete items."
+          );
+        }
+        if (
+          confirm(
+            "Are you sure you want to delete this product? Action cannot be undone."
+          )
+        ) {
+          db.collection("pharmacy_data")
+            .doc("main")
+            .collection("inventory")
+            .doc(id)
+            .delete();
+          logAction("DELETE", "Product ID: " + id, "Removed from registry");
+        }
+      }
+
+      function logAction(action, name, details, qty = 0) {
+        db.collection("pharmacy_data").doc("main").collection("history").add({
+          action,
+          itemName: name,
+          details,
+          quantity: qty,
+          user: userProfile.name,
+          timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+        });
+      }
+
+      function updateBadge() {
+        const count = inventoryItems.filter(
+          (i) => i.stock.warehouse + i.stock.store <= i.minLevel
+        ).length;
+        const badge = document.getElementById("notif-badge");
+        if (count > 0) {
+          badge.innerText = count;
+          badge.classList.remove("hidden");
+        } else badge.classList.add("hidden");
+      }
+
+      function handleFileUpload(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (event) => {
+          const lines = event.target.result.split(/\r\n|\n/).slice(1); // Skip header
+          let count = 0;
+          for (let line of lines) {
+            const [name, sku, cat, price, min, wh, st] = line.split(",");
+            if (name && sku) {
+              await db
+                .collection("pharmacy_data")
+                .doc("main")
+                .collection("inventory")
+                .add({
+                  name,
+                  sku,
+                  category: cat || "General",
+                  price: parseFloat(price) || 0,
+                  minLevel: parseInt(min) || 10,
+                  stock: {
+                    warehouse: parseInt(wh) || 0,
+                    store: parseInt(st) || 0,
+                  },
+                });
+              count++;
+            }
+          }
+          alert(`Imported ${count} items successfully!`);
+          logAction("IMPORT", "CSV Upload", `Bulk added ${count} items`);
+          window.location.reload();
+        };
+        reader.readAsText(file);
+      }
+
+      function exportHistory() {
+        const searchTerm = document
+          .getElementById("history-search")
+          .value.toLowerCase();
+        const filterType = document.getElementById("history-filter").value;
+
+        const filteredLogs = historyLogs.filter((log) => {
+          const matchesSearch =
+            log.itemName.toLowerCase().includes(searchTerm) ||
+            log.user.toLowerCase().includes(searchTerm) ||
+            log.details.toLowerCase().includes(searchTerm);
+          const matchesType = filterType === "ALL" || log.action === filterType;
+          return matchesSearch && matchesType;
+        });
+
+        let csv = "Date,Action,Item,Details,Quantity,User\n";
+        filteredLogs.forEach((log) => {
+          const date = log.timestamp
+            ? new Date(log.timestamp.seconds * 1000).toLocaleDateString()
+            : "";
+          csv += `${date},${log.action},"${log.itemName}","${log.details}",${log.quantity},${log.user}\n`;
+        });
+        const blob = new Blob([csv], { type: "text/csv" });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `pharmatrack_audit_${filterType}.csv`;
+        a.click();
+      }
+    </script>
+  </body>
+</html>

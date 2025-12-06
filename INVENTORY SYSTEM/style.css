@@ -1,0 +1,39 @@
+/* Custom resets on top of Tailwind */
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Modal Animation */
+.modal {
+  transition: opacity 0.2s ease-in-out;
+}
+
+/* Scrollbar styling for tables */
+.overflow-x-auto::-webkit-scrollbar {
+  height: 8px;
+}
+.overflow-x-auto::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+.overflow-x-auto::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+.overflow-x-auto::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Custom Table Row Hover */
+tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+/* Navigation Button Active State */
+.nav-btn.active {
+  background-color: #059669; /* Emerald 600 */
+  color: white;
+}
+
+.nav-btn.active i {
+  color: white;
+}
